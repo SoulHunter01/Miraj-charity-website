@@ -3,6 +3,7 @@ import Navbar from "../components/common/Navbar";
 import Footer from "../components/common/Footer";
 import Card from "../components/common/Card";
 import Button from "../components/common/Button";
+import ChatHelpButton from "../components/common/ChatHelpButton";
 
 export default function AboutPage() {
   const values = [
@@ -301,6 +302,7 @@ export default function AboutPage() {
       </section>
 
       <Footer />
+      <ChatHelpButton />
     </div>
   );
 }

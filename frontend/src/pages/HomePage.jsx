@@ -7,6 +7,7 @@ import HowItWorks from '../components/home/HowItWorks';
 import FeaturedFundraisers from '../components/home/FeaturedFundraisers';
 import TrustSection from '../components/home/TrustSection';
 import ImpactSection from '../components/home/ImpactSection';
+import ChatHelpButton from "../components/common/ChatHelpButton";
 
 export default function HomePage({ openAuthModal }) {
   return (
@@ -24,6 +25,7 @@ export default function HomePage({ openAuthModal }) {
       </main>
 
       <Footer />
+      <ChatHelpButton />
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import random
 import uuid
+from django.core.mail import send_mail
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from rest_framework import status
@@ -14,6 +16,9 @@ from decimal import Decimal
 from django.core.files.storage import default_storage
 from django.utils import timezone
 from django.db import transaction
+from rest_framework_simplejwt.views import TokenObtainPairView
+
+from django_ai_assistant.helpers import use_cases as ai_use_cases
 
 from .serializers import SignupSerializer, ProfileSerializer, DonationSerializer
 from .models import NotificationPreference, AccountSetting, Fundraiser, Donation, FundraiserDocument, FundraiserPayout
@@ -28,8 +33,25 @@ from .serializers import (
     FundraiserBasicSerializer, FundraiserLinkOptionSerializer,
     FundraiserPayoutSetupSerializer, FeaturedFundraiserSerializer,
     DiscoverFundraiserSerializer, PublicFundraiserDetailSerializer,
-    PublicDonationListSerializer,
+    PublicDonationListSerializer, VerifiedTokenSerializer
 )
+
+EMAIL_OTP_TTL = 600  # 10 minutes
+
+def email_otp_key(user_id):
+    return f"email_verify:{user_id}"
+
+def generate_email_otp():
+    return f"{random.randint(100000, 999999)}"
+
+def send_verification_email(email, otp):
+    send_mail(
+        subject="Verify your Miraj account",
+        message=f"Your verification code is {otp}. It expires in 10 minutes.",
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[email],
+        fail_silently=False,
+    )
 
 class SignupView(APIView):
     permission_classes = [AllowAny]
@@ -39,6 +61,9 @@ class SignupView(APIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         return Response({"message": "User created successfully"}, status=status.HTTP_201_CREATED)
+
+class LoginView(TokenObtainPairView):
+    serializer_class = VerifiedTokenSerializer
 
 class ProfileView(APIView):
     permission_classes = [IsAuthenticated]
@@ -63,7 +88,68 @@ class AvatarUploadView(APIView):
 
         request.user.avatar = file
         request.user.save()
+        if not request.user.is_email_verified:
+            otp = generate_email_otp()
+            cache.set(email_otp_key(request.user.id), otp, EMAIL_OTP_TTL)
+            send_verification_email(request.user.email, otp)
         return Response(ProfileSerializer(request.user).data)
+
+class VerifyEmailView(APIView):
+    # Allow both logged-in users and users who provide email + OTP
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        otp = (request.data.get("otp") or "").strip()
+        email = (request.data.get("email") or "").strip()
+
+        user = None
+        if request.user and request.user.is_authenticated:
+            user = request.user
+        elif email:
+            user = User.objects.filter(email__iexact=email).first()
+
+        if not user:
+            return Response({"detail": "User not found."}, status=400)
+
+        cached_otp = cache.get(email_otp_key(user.id))
+
+        if not cached_otp:
+            return Response({"detail": "OTP expired."}, status=400)
+
+        if cached_otp != otp:
+            return Response({"detail": "Invalid OTP."}, status=400)
+
+        user.is_email_verified = True
+        user.save(update_fields=["is_email_verified"])
+        cache.delete(email_otp_key(user.id))
+
+        return Response({"detail": "Email verified successfully."})
+
+
+class ResendEmailOTPView(APIView):
+    # Allow resending by email even if user is not logged in
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = (request.data.get("email") or "").strip()
+
+        user = None
+        if request.user and request.user.is_authenticated:
+            user = request.user
+        elif email:
+            user = User.objects.filter(email__iexact=email).first()
+
+        if not user:
+            return Response({"detail": "User not found."}, status=400)
+
+        if user.is_email_verified:
+            return Response({"detail": "Email already verified."})
+
+        otp = generate_email_otp()
+        cache.set(email_otp_key(user.id), otp, EMAIL_OTP_TTL)
+        send_verification_email(user.email, otp)
+
+        return Response({"detail": "OTP resent."})
 
 User = get_user_model()
 OTP_TTL = 300
@@ -929,6 +1015,25 @@ class FundraiserDonateCreateView(APIView):
             card_last4 = ""
             card_expiry = ""
 
+        # Fraud detection: build payload, get risk score, log event (Step 0 + 4 + 6)
+        try:
+            from ml.donation_logging import (
+                create_donation_event_and_get_risk,
+                create_donation_event,
+            )
+            kwargs = {
+                "device_id": request.data.get("device_id"),
+                "time_on_site_seconds_before_donate": request.data.get("time_on_site_seconds_before_donate"),
+                "num_page_views_before_donate": request.data.get("num_page_views_before_donate", 0),
+            }
+            risk_result, payload, extra = create_donation_event_and_get_risk(
+                request, fundraiser, amount_dec, payment_method, **kwargs
+            )
+        except Exception:
+            risk_result = {"risk_score": 0.0, "risk_level": "LOW", "reasons": [], "model_version": ""}
+            payload = extra = None
+            kwargs = {}
+
         with transaction.atomic():
             donation = Donation.objects.create(
                 recipient=fundraiser.owner,
@@ -947,9 +1052,82 @@ class FundraiserDonateCreateView(APIView):
                 card_number_last4=card_last4,
                 card_expiry=card_expiry,
             )
+            if payload is not None and extra is not None:
+                try:
+                    create_donation_event(
+                        donation, request, fundraiser, amount_dec, payment_method,
+                        status="success", risk_result=risk_result, payload=payload, extra=extra, **kwargs
+                    )
+                except Exception:
+                    pass
 
         return Response({
             "id": donation.id,
             "status": donation.status,
             "message": "Donation received",
+            "risk_level": risk_result.get("risk_level", "LOW"),
+            "risk_score": risk_result.get("risk_score"),
         }, status=201)
+
+
+class ChatbotMessageView(APIView):
+    """
+    Simple wrapper around django-ai-assistant so the frontend can
+    send a single message and get the latest assistant reply.
+
+    Expects JSON: { "message": "text", "assistant_id": "default" (optional), "thread_id": "<uuid>" (optional) }
+    Returns: { "reply": "text", "thread_id": "<uuid>" }
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        content = (request.data.get("message") or "").strip()
+        assistant_id = (request.data.get("assistant_id") or "default").strip()
+        existing_thread_id = request.data.get("thread_id")
+
+        if not content:
+            return Response({"detail": "message is required"}, status=400)
+
+        # Get or create a thread for this conversation
+        if existing_thread_id:
+            threads = ai_use_cases.get_threads(user=request.user, assistant_id=assistant_id)
+            thread = next((t for t in threads if str(t.id) == str(existing_thread_id)), None)
+            if thread is None:
+                thread = ai_use_cases.create_thread(
+                    name="Chatbot conversation",
+                    assistant_id=assistant_id,
+                    user=request.user,
+                    request=request,
+                )
+        else:
+            thread = ai_use_cases.create_thread(
+                name="Chatbot conversation",
+                assistant_id=assistant_id,
+                user=request.user,
+                request=request,
+            )
+
+        # Send the message and let django-ai-assistant run the assistant
+        ai_use_cases.create_message(
+            assistant_id=assistant_id,
+            thread=thread,
+            user=request.user,
+            content=content,
+            request=request,
+        )
+
+        # Fetch the latest assistant reply
+        messages = list(ai_use_cases.get_thread_messages(thread=thread, user=request.user, request=request))
+        reply_text = ""
+        if messages:
+            # messages are LangChain messages; assistant answers are usually the last one
+            last_msg = messages[-1]
+            reply_text = getattr(last_msg, "content", "") or ""
+
+        return Response(
+            {
+                "reply": reply_text or "I'm here to help with your fundraising questions.",
+                "thread_id": str(thread.id),
+            }
+        )

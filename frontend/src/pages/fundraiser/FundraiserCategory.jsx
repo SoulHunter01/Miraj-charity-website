@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { apiJson } from "../../services/apiAuth";
+import MiniChatbot from "../../components/common/MiniChatbot";
 
 import individualImg from "../../assets/individual.jpg";
 import orgImg from "../../assets/organisational.jpg";
@@ -31,7 +32,7 @@ export default function FundraiserCategory() {
   };
 
   return (
-    <div className="min-h-screen bg-[#e9efee]">
+    <div className="min-h-screen bg-[#e9efee] relative">
       <div className="mx-auto max-w-6xl px-4 py-14">
         <h1 className="text-center text-3xl font-bold text-emerald-700">Sign Up</h1>
         <p className="mt-2 text-center text-sm text-gray-500">
@@ -84,6 +85,8 @@ export default function FundraiserCategory() {
           </button>
         </div>
       </div>
+
+      <MiniChatbot step="category" />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { ChevronDown, HelpCircle } from "lucide-react";
 import Navbar from "../components/common/Navbar";
 import Footer from "../components/common/Footer";
 import Card from "../components/common/Card";
+import ChatHelpButton from "../components/common/ChatHelpButton";
 
 function FaqItem({ item, isOpen, onToggle }) {
   return (
@@ -114,6 +115,7 @@ export default function FAQPage() {
       </section>
 
       <Footer />
+      <ChatHelpButton />
     </div>
   );
 }

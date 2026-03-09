@@ -6,6 +6,8 @@ class User(AbstractUser):
     phone = models.CharField(max_length=20, blank=True, null=True)
     cnic = models.CharField(max_length=20, blank=True, null=True)
     avatar = models.ImageField(upload_to="avatars/", blank=True, null=True)
+    email = models.EmailField(unique=True)
+    is_email_verified = models.BooleanField(default=False)
 
 class PayoutPreference(models.Model):
     METHOD_BANK = "bank"

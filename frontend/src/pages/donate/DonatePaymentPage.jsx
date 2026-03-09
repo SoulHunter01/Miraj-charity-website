@@ -13,6 +13,7 @@ import Footer from "../../components/common/Footer";
 import Card from "../../components/common/Card";
 import Button from "../../components/common/Button";
 import { apiJson } from "../../services/apiAuth";
+import { incrementDonatePageViews, getFraudSignalsPayload } from "../../utils/fraudSignals";
 
 const FALLBACK_IMG = "https://via.placeholder.com/800x500?text=Fundraiser";
 
@@ -219,6 +220,10 @@ export default function DonatePaymentPage() {
   const totalPay = useMemo(() => amount + tip, [amount, tip]);
 
   useEffect(() => {
+    incrementDonatePageViews();
+  }, [fundraiserId]);
+
+  useEffect(() => {
     // if user refreshes, state is lost; send back to checkout
     if (!amount || amount <= 0) {
       navigate(`/donate/${fundraiserId}/checkout`, { replace: true });
@@ -275,25 +280,27 @@ export default function DonatePaymentPage() {
 
     setSubmitting(true);
     try {
+      const body = {
+        amount,
+        tip_amount: tip,
+        frequency_label: frequency,
+
+        payment_method: paymentMethod,
+        is_anonymous: donateMode === "anonymous",
+        message,
+
+        payer_phone: isCardMethod ? "" : payerPhone,
+
+        card_holder_name: isCardMethod ? cardHolderName : "",
+        card_number: isCardMethod ? cardNumber : "",
+        card_cvc: isCardMethod ? cardCvc : "",
+        card_expiry: isCardMethod ? cardExpiry : "",
+        ...getFraudSignalsPayload(),
+      };
       await apiJson(`/api/auth/fundraisers/${fundraiserId}/donate/`, {
         method: "POST",
         auth: true,
-        body: {
-          amount,
-          tip_amount: tip,
-          frequency_label: frequency,
-
-          payment_method: paymentMethod,
-          is_anonymous: donateMode === "anonymous",
-          message,
-
-          payer_phone: isCardMethod ? "" : payerPhone,
-
-          card_holder_name: isCardMethod ? cardHolderName : "",
-          card_number: isCardMethod ? cardNumber : "",
-          card_cvc: isCardMethod ? cardCvc : "",
-          card_expiry: isCardMethod ? cardExpiry : "",
-        },
+        body,
       });
 
       // ✅ show last screen modal (instead of navigating away)

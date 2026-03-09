@@ -5,6 +5,7 @@ import Footer from "../components/common/Footer";
 import { useAuth } from "../context/AuthContext";
 import { apiJson } from "../services/apiAuth";
 import { User } from "lucide-react";
+import ChatHelpButton from "../components/common/ChatHelpButton";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
 const resolveAvatar = (avatar) => {
@@ -179,6 +180,7 @@ export default function DashboardPage() {
       </div>
 
       <Footer />
+      <ChatHelpButton />
     </div>
   );
 }

@@ -1,10 +1,7 @@
-// src/pages/ProfilePage.jsx
 import { useEffect, useMemo, useState } from "react";
 import { User, Mail, Phone, CreditCard } from "lucide-react";
-
 import Navbar from "../components/common/Navbar";
 import Footer from "../components/common/Footer";
-
 import { useAuth } from "../context/AuthContext";
 import { apiJson } from "../services/apiAuth";
 import { useNavigate } from "react-router-dom";
@@ -31,11 +28,11 @@ function Toast({ message, type = "error", onClose }) {
   return (
     <div className="fixed bottom-6 right-6 z-50">
       <div
-        className={[
-          "rounded-xl px-4 py-3 shadow-lg border text-sm flex items-start gap-3",
-          type === "success"
-            ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-            : "bg-orange-50 border-orange-200 text-orange-800",
+        className={[ 
+          "rounded-xl px-4 py-3 shadow-lg border text-sm flex items-start gap-3", 
+          type === "success" 
+            ? "bg-emerald-50 border-emerald-200 text-emerald-800" 
+            : "bg-orange-50 border-orange-200 text-orange-800", 
         ].join(" ")}
       >
         <span className="flex-1">{message}</span>
@@ -114,11 +111,11 @@ function ProfileSidebar({ user, active, onNavigate, onLogout }) {
             <button
               key={label}
               onClick={() => onNavigate?.(label)}
-              className={[
-                "w-full rounded-full px-4 py-2 text-left text-sm transition",
+              className={[ 
+                "w-full rounded-full px-4 py-2 text-left text-sm transition", 
                 isActive
-                  ? "bg-white text-emerald-700 shadow"
-                  : "bg-white/10 text-white hover:bg-white/15",
+                  ? "bg-white text-emerald-700 shadow" 
+                  : "bg-white/10 text-white hover:bg-white/15", 
               ].join(" ")}
             >
               {label}
@@ -165,39 +162,17 @@ export default function ProfilePage() {
   const [payoutMethod, setPayoutMethod] = useState("bank");
 
   const [payout, setPayout] = useState({
-    // bank fields
     account_title: "",
     account_number: "",
     iban: "",
     raast_id: "",
-    // all other methods
     phone_number: "",
   });
 
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState({ type: "error", message: "" });
 
-  useEffect(() => {
-    setForm({
-      username: user?.username || "",
-      email: user?.email || "",
-      phone: user?.phone || "",
-      cnic: user?.cnic || "",
-    });
-
-    // ✅ load payout preference from backend (nested in /api/auth/me/)
-    const pref = user?.payout_preference;
-    if (pref) {
-      setPayoutMethod(pref.method || "bank");
-      setPayout({
-        account_title: pref.account_title || "",
-        account_number: pref.account_number || "",
-        iban: pref.iban || "",
-        raast_id: pref.raast_id || "",
-        phone_number: pref.phone_number || "",
-      });
-    }
-  }, [user]);
+  const [isEmailVerified, setIsEmailVerified] = useState(user?.is_email_verified || false);
 
   const avatarUrl = resolveAvatar(user?.avatar);
 
@@ -233,6 +208,10 @@ export default function ProfilePage() {
     }
   };
 
+  const onVerifyEmail = () => {
+    navigate("/verify-email");
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-[#eaf6ff] flex items-center justify-center">
@@ -254,7 +233,6 @@ export default function ProfilePage() {
               user={user}
               active={activeMenu}
               onNavigate={(label) => {
-                // ✅ Settings must open Settings pages
                 if (label === "Settings") {
                   navigate("/settings/account");
                   return;
@@ -275,15 +253,7 @@ export default function ProfilePage() {
             <main className="flex-1">
               {activeMenu === "Account Details" ? (
                 <div className="relative overflow-hidden rounded-2xl bg-[#dff1ff] p-8 shadow-lg">
-                  {/* soft cloud blobs */}
-                  <div className="pointer-events-none absolute inset-0 opacity-30">
-                    <div className="absolute -left-10 top-24 h-40 w-64 rounded-full bg-white" />
-                    <div className="absolute left-40 top-16 h-32 w-52 rounded-full bg-white" />
-                    <div className="absolute right-12 bottom-20 h-40 w-64 rounded-full bg-white" />
-                  </div>
-
                   <div className="relative mx-auto max-w-[760px] rounded-2xl bg-[#dff1ff]/60 p-8">
-                    {/* Avatar */}
                     <div className="mx-auto mb-6 flex justify-center">
                       <div className="h-28 w-28 overflow-hidden rounded-full bg-white ring-4 ring-emerald-400/60">
                         {avatarUrl ? (
@@ -300,9 +270,7 @@ export default function ProfilePage() {
                       </div>
                     </div>
 
-                    {/* Profile fields */}
                     <div className="space-y-3">
-                      {/* username/email are read-only on backend */}
                       <Field
                         icon={User}
                         placeholder="Username"
@@ -335,7 +303,17 @@ export default function ProfilePage() {
                       />
                     </div>
 
-                    {/* Donation receiving section */}
+                    {isEmailVerified === false && (
+                      <div className="flex justify-center mt-4">
+                        <button
+                          onClick={onVerifyEmail}
+                          className="px-6 py-2 bg-emerald-600 text-white rounded-full hover:bg-emerald-700"
+                        >
+                          Verify Email
+                        </button>
+                      </div>
+                    )}
+
                     <div className="mt-10">
                       <p className="mb-4 text-center text-sm font-semibold text-slate-700">
                         How you want to receive your donations
@@ -430,7 +408,6 @@ export default function ProfilePage() {
                       </div>
                     </div>
 
-                    {/* Save */}
                     <div className="mt-8 flex justify-center">
                       <button
                         onClick={onSave}

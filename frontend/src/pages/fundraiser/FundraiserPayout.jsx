@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { apiJson } from "../../services/apiAuth";
 
 import FundraiserSuccessModal from "../../components/FundraiserSuccessModal";
+import MiniChatbot from "../../components/common/MiniChatbot";
 
 const METHODS = [
   { key: "bank", label: "Bank Account" },
@@ -164,7 +165,7 @@ export default function FundraiserPayout() {
   const showPhoneForm = useMemo(() => activeMethod !== "bank", [activeMethod]);
 
   return (
-    <div className="min-h-screen bg-[#e9efee]">
+    <div className="min-h-screen bg-[#e9efee] relative">
       <div className="mx-auto max-w-5xl px-4 py-14">
         <h1 className="text-center text-3xl font-bold text-emerald-700">Fundraiser Details</h1>
         <p className="mt-2 text-center text-sm text-gray-500">
@@ -313,6 +314,8 @@ export default function FundraiserPayout() {
         onDonate={() => navigate(`/fundraisers/${fundraiserId}/donate`)}
         onViewSimilar={() => navigate("/discover")}
       />
+
+      <MiniChatbot step="payout" fundraiserId={fundraiserId} />
     </div>
   );
 }

@@ -20,7 +20,8 @@ from .views import (
     MyActiveFundraisersView, FundraiserLinkPreviousView,
     FundraiserPayoutSetupView, FundraiserPublishView,
     FeaturedFundraisersView, FundraiserCategoriesView, FundraiserDiscoverView,
-    FundraiserPublicDetailView, FundraiserDonateCreateView,
+    FundraiserPublicDetailView, FundraiserDonateCreateView, LoginView, VerifyEmailView,
+    ResendEmailOTPView, ChatbotMessageView,
 )
 
 urlpatterns = [
@@ -62,4 +63,8 @@ urlpatterns = [
     path("fundraisers/discover/", FundraiserDiscoverView.as_view()),
     path("fundraisers/<int:fundraiser_id>/public/", FundraiserPublicDetailView.as_view()),
     path("fundraisers/<int:fundraiser_id>/donate/", FundraiserDonateCreateView.as_view()),
+    path("auth/login/", LoginView.as_view()),
+    path("auth/verify-email/", VerifyEmailView.as_view()),
+    path("auth/resend-email-otp/", ResendEmailOTPView.as_view()),
+    path("chatbot/message/", ChatbotMessageView.as_view(), name="chatbot-message"),
 ]

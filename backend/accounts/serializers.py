@@ -8,26 +8,47 @@ from django.utils import timezone
 from django.db.models.functions import Coalesce
 from decimal import Decimal
 from django.core.files.storage import default_storage
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 User = get_user_model()
 
 
 class SignupSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True, min_length=6)
+    password = serializers.CharField(write_only=True, min_length=8)
 
     class Meta:
         model = User
-        fields = ["username", "email", "password"]
+        fields = ("username", "email", "password")
+
+    def validate_email(self, value):
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("Email already in use.")
+        return value
+
+    def validate_username(self, value):
+        if User.objects.filter(username__iexact=value).exists():
+            raise serializers.ValidationError("Username already taken.")
+        return value
 
     def create(self, validated_data):
-        user = User(
+        user = User.objects.create_user(
             username=validated_data["username"],
             email=validated_data["email"],
+            password=validated_data["password"],
+            is_email_verified=False,
+            is_active=True,  # user exists, but login blocked
         )
-        user.set_password(validated_data["password"])
-        user.save()
         return user
 
+class VerifyEmailSerializer(serializers.Serializer):
+    otp = serializers.CharField(min_length=6, max_length=6)
+
+class VerifiedTokenSerializer(TokenObtainPairSerializer):
+    def validate(self, attrs):
+        data = super().validate(attrs)
+        if not self.user.is_email_verified:
+            raise serializers.ValidationError("Please verify your email first.")
+        return data
 
 class PayoutPreferenceSerializer(serializers.ModelSerializer):
     class Meta:

@@ -7,6 +7,7 @@ import Footer from "../../components/common/Footer";
 import Card from "../../components/common/Card";
 import Button from "../../components/common/Button";
 import { apiJson } from "../../services/apiAuth";
+import { setDonateSessionStart } from "../../utils/fraudSignals";
 
 const FALLBACK_IMG = "https://via.placeholder.com/1200x700?text=Fundraiser";
 
@@ -73,6 +74,11 @@ export default function FundraiserPublicPage({ openAuthModal }) {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
+
+  // Fraud signals: start donate session when viewing public page
+  useEffect(() => {
+    setDonateSessionStart();
+  }, [fundraiserId]);
 
   useEffect(() => {
     (async () => {

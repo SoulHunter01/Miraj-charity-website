@@ -6,6 +6,7 @@ import Footer from "../../components/common/Footer";
 import Card from "../../components/common/Card";
 import Button from "../../components/common/Button";
 import { apiJson } from "../../services/apiAuth";
+import { setDonateSessionStart } from "../../utils/fraudSignals";
 
 const PRESET_AMOUNTS = [500, 1000, 5000, 15000];
 const FALLBACK_IMG = "https://via.placeholder.com/800x500?text=Fundraiser";
@@ -28,6 +29,10 @@ export default function DonateCheckoutPage() {
   const [amount, setAmount] = useState("");
   const [customAmount, setCustomAmount] = useState("");
   const [tipAmount, setTipAmount] = useState("");
+
+  useEffect(() => {
+    setDonateSessionStart();
+  }, [fundraiserId]);
 
   useEffect(() => {
     (async () => {

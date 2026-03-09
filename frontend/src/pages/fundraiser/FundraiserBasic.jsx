@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { apiJson } from "../../services/apiAuth";
+import MiniChatbot from "../../components/common/MiniChatbot";
 
 const LOCATIONS = ["Lahore", "Islamabad", "Karachi", "Multan"];
 const CATEGORIES = [
@@ -68,7 +69,7 @@ export default function FundraiserBasic() {
   };
 
   return (
-    <div className="min-h-screen bg-[#e9efee]">
+    <div className="min-h-screen bg-[#e9efee] relative">
       <div className="mx-auto max-w-5xl px-4 py-14">
         <h1 className="text-center text-3xl font-bold text-emerald-700">Start fundraiser</h1>
         <p className="mt-2 text-center text-sm text-gray-500">
@@ -172,6 +173,8 @@ export default function FundraiserBasic() {
           </div>
         </div>
       </div>
+
+      <MiniChatbot step="basic" fundraiserId={fundraiserId} />
     </div>
   );
 }

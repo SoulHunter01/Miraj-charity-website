@@ -58,7 +58,7 @@ export default function SignupPhotoPage() {
       fd.append("avatar", selectedFile); // must match Django view (request.FILES.get("avatar"))
 
       await apiForm("/api/auth/me/avatar/", { formData: fd, auth: true });
-      navigate("/");
+      navigate("/verify-email");
     } catch (err) {
       if (err.status === 401) showError("Session expired. Please login again.");
       else showError(err.message || "Upload failed. Please try again.");

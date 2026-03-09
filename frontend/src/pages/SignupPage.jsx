@@ -49,8 +49,8 @@ export default function SignupPage() {
       showError("Please fill all fields.");
       return;
     }
-    if (form.password.length < 6) {
-      showError("Password must be at least 6 characters.");
+    if (form.password.length < 8) {
+      showError("Password must be at least 8 characters.");
       return;
     }
     if (form.password !== form.confirm) {
@@ -81,8 +81,16 @@ export default function SignupPage() {
       // 3) Go to step 2 (phone/cnic)
       navigate("/signup2");
     } catch (err) {
-      // Common: username/email already exists, validation error
-      showError(err.message || "Signup failed.");
+      // Try to show DRF validation errors properly
+      const data = err?.data;
+    
+      if (data && typeof data === "object") {
+        const firstField = Object.keys(data)[0];
+        const msg = Array.isArray(data[firstField]) ? data[firstField][0] : data[firstField];
+        showError(msg || "Signup failed.");
+      } else {
+        showError(err.message || "Signup failed.");
+      }
     } finally {
       setLoading(false);
     }

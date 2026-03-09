@@ -15,6 +15,7 @@ import FAQPage from "./pages/FAQPage";
 import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
 import SignupStep2 from "./pages/SignupStep2";
+import VerifyEmail from "./pages/VerifyEmail";
 import SignupPhotoPage from "./pages/SignupPhoto";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ForgotPasswordOtpPage from "./pages/ForgotPasswordOtpPage";
@@ -31,7 +32,7 @@ import MyFundraisersPage from "./pages/dashboard/MyFundraisersPage";
 import FundraiserDetailPage from "./pages/dashboard/FundraiserDetailPage";
 import EditFundraiserPage from "./pages/dashboard/EditFundraiserPage";
 import MyDonationsPage from "./pages/dashboard/MyDonationsPage";
-
+import ChatbotPage from "./pages/Chatbot/ChatbotPage";
 import FundraiserCategory from "./pages/fundraiser/FundraiserCategory";
 import StartFundraiserDetails from "./pages/fundraiser/StartFundraiserDetails";
 import FundraiserBasic from "./pages/fundraiser/FundraiserBasic";
@@ -89,12 +90,15 @@ export default function App() {
         <Route path="/impact" element={<ImpactPage openAuthModal={openAuthModal} />} />
         <Route path="/contact" element={<ContactPage openAuthModal={openAuthModal} />} />
         <Route path="/faq" element={<FAQPage openAuthModal={openAuthModal} />} />
+        {/* AI Chatbot */}
+        <Route path="/chatbot" element={<ChatbotPage />} />
 
         {/* Auth */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/signup2" element={<SignupStep2 />} />
         <Route path="/signup/photo" element={<SignupPhotoPage />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
 
         {/* Forgot password */}
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />

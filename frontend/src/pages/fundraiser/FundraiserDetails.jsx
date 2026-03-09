@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { apiJson, apiForm } from "../../services/apiAuth";
+import MiniChatbot from "../../components/common/MiniChatbot";
 
 export default function FundraiserDetails() {
   const navigate = useNavigate();
@@ -110,7 +111,7 @@ export default function FundraiserDetails() {
   };
 
   return (
-    <div className="min-h-screen bg-[#e9efee]">
+    <div className="min-h-screen bg-[#e9efee] relative">
       <div className="mx-auto max-w-6xl px-4 py-14">
         <h1 className="text-center text-3xl font-bold text-emerald-700">Fundraiser Details</h1>
         <p className="mt-2 text-center text-sm text-gray-500">
@@ -289,6 +290,8 @@ export default function FundraiserDetails() {
           </button>
         </div>
       </div>
+
+      <MiniChatbot step="details" fundraiserId={fundraiserId} />
     </div>
   );
 }

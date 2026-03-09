@@ -6,6 +6,9 @@ from django.urls import path, include
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/auth/", include("accounts.urls")),
+    # django-ai-assistant API (threads, assistants, etc.)
+    path("api/ai/", include("django_ai_assistant.urls")),
+    path("api/ml/", include("ml.urls")),
 ]
 
 if settings.DEBUG:
