@@ -8,8 +8,15 @@ djangorestframework
 djangorestframework-simplejwt
 Pillow
 django-storages
+django-ai-assistant
 boto3
 dotenv
 scikit-learn>=1.3.0
 joblib>=1.3.0
 scipy>=1.11.0
+
+# LLM support (Hugging Face + Llama)
+transformers>=4.35.0
+torch
+accelerate
+bitsandbytes

@@ -1,3 +1,4 @@
+import logging
 import random
 import uuid
 from django.core.mail import send_mail
@@ -18,7 +19,7 @@ from django.utils import timezone
 from django.db import transaction
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from django_ai_assistant.helpers import use_cases as ai_use_cases
+from .llm import generate_reply
 
 from .serializers import SignupSerializer, ProfileSerializer, DonationSerializer
 from .models import NotificationPreference, AccountSetting, Fundraiser, Donation, FundraiserDocument, FundraiserPayout
@@ -35,6 +36,8 @@ from .serializers import (
     DiscoverFundraiserSerializer, PublicFundraiserDetailSerializer,
     PublicDonationListSerializer, VerifiedTokenSerializer
 )
+
+logger = logging.getLogger(__name__)
 
 EMAIL_OTP_TTL = 600  # 10 minutes
 
@@ -1083,11 +1086,24 @@ class ChatbotMessageView(APIView):
 
     def post(self, request):
         content = (request.data.get("message") or "").strip()
-        assistant_id = (request.data.get("assistant_id") or "default").strip()
-        existing_thread_id = request.data.get("thread_id")
+        thread_id = request.data.get("thread_id") or str(uuid.uuid4())
 
         if not content:
             return Response({"detail": "message is required"}, status=400)
+
+        try:
+            reply_text = generate_reply(content)
+        except Exception as exc:
+            logger.exception("Chatbot generation failed")
+            return Response(
+                {
+                    "reply": "Sorry, I couldn't generate a response right now. Please try again in a moment.",
+                    "thread_id": thread_id,
+                },
+                status=500,
+            )
+
+        return Response({"reply": reply_text, "thread_id": thread_id})
 
         # Get or create a thread for this conversation
         if existing_thread_id:
