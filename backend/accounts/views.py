@@ -1,5 +1,6 @@
 import logging
 import random
+import time
 import uuid
 from django.core.mail import send_mail
 from django.conf import settings
@@ -1087,6 +1088,7 @@ class ChatbotMessageView(APIView):
     def post(self, request):
         content = (request.data.get("message") or "").strip()
         thread_id = request.data.get("thread_id") or str(uuid.uuid4())
+        started = time.perf_counter()
 
         if not content:
             return Response({"detail": "message is required"}, status=400)
@@ -1097,53 +1099,17 @@ class ChatbotMessageView(APIView):
             logger.exception("Chatbot generation failed")
             return Response(
                 {
-                    "reply": "Sorry, I couldn't generate a response right now. Please try again in a moment.",
+                    "reply": (
+                        "I can still help right now. This platform lets you create and manage fundraisers, "
+                        "accept donations, and set up payouts. Tell me your goal, and I will guide you step by step."
+                    ),
                     "thread_id": thread_id,
+                    "fallback": True,
                 },
-                status=500,
+                status=200,
             )
+
+        elapsed_ms = int((time.perf_counter() - started) * 1000)
+        logger.info("Chatbot reply generated in %sms", elapsed_ms)
 
         return Response({"reply": reply_text, "thread_id": thread_id})
-
-        # Get or create a thread for this conversation
-        if existing_thread_id:
-            threads = ai_use_cases.get_threads(user=request.user, assistant_id=assistant_id)
-            thread = next((t for t in threads if str(t.id) == str(existing_thread_id)), None)
-            if thread is None:
-                thread = ai_use_cases.create_thread(
-                    name="Chatbot conversation",
-                    assistant_id=assistant_id,
-                    user=request.user,
-                    request=request,
-                )
-        else:
-            thread = ai_use_cases.create_thread(
-                name="Chatbot conversation",
-                assistant_id=assistant_id,
-                user=request.user,
-                request=request,
-            )
-
-        # Send the message and let django-ai-assistant run the assistant
-        ai_use_cases.create_message(
-            assistant_id=assistant_id,
-            thread=thread,
-            user=request.user,
-            content=content,
-            request=request,
-        )
-
-        # Fetch the latest assistant reply
-        messages = list(ai_use_cases.get_thread_messages(thread=thread, user=request.user, request=request))
-        reply_text = ""
-        if messages:
-            # messages are LangChain messages; assistant answers are usually the last one
-            last_msg = messages[-1]
-            reply_text = getattr(last_msg, "content", "") or ""
-
-        return Response(
-            {
-                "reply": reply_text or "I'm here to help with your fundraising questions.",
-                "thread_id": str(thread.id),
-            }
-        )
